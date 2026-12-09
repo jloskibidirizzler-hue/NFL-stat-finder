@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NFL Stat Finder</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #101820;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 28px 16px;
+        }
+        .container {
+            width: 100%;
+            max-width: 720px;
+            background: #1b2835;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #344454;
+        }
+        h1 { text-align: center; margin: 0 0 10px; }
+        .subtitle { text-align: center; color: #aab7c4; margin: 0 0 28px; }
+        .form-group { margin-bottom: 18px; }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #dce5ed;
+        }
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #46586a;
+            background: #101820;
+            color: white;
+            font-size: 16px;
+        }
+        select:focus, input:focus {
+            outline: 2px solid #f5a623;
+            border-color: #f5a623;
+        }
+        .section {
+            margin: 26px 0 20px;
+            padding: 20px;
+            background: #15212c;
+            border: 1px solid #344454;
+            border-radius: 12px;
+        }
+        .section h2 { margin: 0 0 6px; font-size: 18px; }
+        .section-description {
+            margin: 0 0 18px;
+            color: #aab7c4;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 16px;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #f5a623;
+            color: #101820;
+            font-size: 17px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:hover { background: #ffc04d; }
+        #results {
+            display: none;
+            margin-top: 25px;
+            padding: 18px;
+            background: #101820;
+            border-radius: 8px;
+            border: 1px solid #46586a;
+            line-height: 1.6;
+        }
+        #results h2 { margin-top: 0; font-size: 19px; }
+        #results ul { padding-left: 22px; }
+        #results li { margin: 5px 0; }
+        .note {
+            color: #aab7c4;
+            font-size: 13px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        .muted { color: #aab7c4; font-size: 13px; }
+        @media (max-width: 560px) {
+            .container { padding: 22px 17px; }
+            .grid { grid-template-columns: 1fr; }
+            .section { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+<main class="container">
+    <h1>🏈 NFL Stat Finder</h1>
+    <p class="subtitle">Find players with an exact career stat total.</p>
+
+    <form id="searchForm">
+        <div class="grid">
+            <div class="form-group">
+                <label for="category">Stat Category</label>
+                <select id="category" required>
+                    <optgroup label="Passing">
+                        <option value="passing_yards">Passing Yards</option>
+                        <option value="passing_tds">Passing Touchdowns</option>
+                        <option value="passing_interceptions">Interceptions Thrown</option>
+                    </optgroup>
+                    <optgroup label="Rushing &amp; Receiving">
+                        <option value="rushing_yards">Rushing Yards</option>
+                        <option value="rushing_tds">Rushing Touchdowns</option>
+                        <option value="receiving_yards">Receiving Yards</option>
+                        <option value="receiving_tds">Receiving Touchdowns</option>
+                        <option value="receptions">Receptions</option>
+                        <option value="scrimmage_yards">Scrimmage Yards</option>
+                    </optgroup>
+                    <optgroup label="Defense">
+                        <option value="def_sacks">Defensive Sacks</option>
+                        <option value="def_interceptions">Defensive Interceptions</option>
+                    </optgroup>
+                    <optgroup label="Kicking">
+                        <option value="fg_made">Field Goals Made</option>
+                    </optgroup>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="statValue">Exact Value</label>
+                <input type="number" id="statValue" min="0" step="1"
+                       placeholder="e.g. 165" required>
+            </div>
+
+            <div class="form-group">
+                <label for="seasonType">Season Type</label>
+                <select id="seasonType" required>
+                    <option value="regular">Regular Season</option>
+                    <option value="playoffs">Playoffs</option>
+                    <option value="combined">Regular Season + Playoffs</option>
+                </select>
+            </div>
+        </div>
+
+        <section class="section">
+            <h2>Restrictions</h2>
+            <p class="section-description">
+                Leave a restriction set to “Any” if you don't want to filter by it.
+                Draft information comes from the nflverse player database.
+            </p>
+
+            <div class="grid">
+                <div class="form-group">
+                    <label for="draftRound">Draft Round</label>
+                    <select id="draftRound">
+                        <option value="any">Any Round</option>
+                        <option value="1">Round 1</option>
+                        <option value="2">Round 2</option>
+                        <option value="3">Round 3</option>
+                        <option value="4">Round 4</option>
+                        <option value="5">Round 5</option>
+                        <option value="6">Round 6</option>
+                        <option value="7">Round 7</option>
+                        <option value="undrafted">Undrafted / No round listed</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="teamMode">Team Filter Type</label>
+                    <select id="teamMode">
+                        <option value="latest">Current / Most Recent Team</option>
+                        <option value="played">Played For (Any Career Team)</option>
+                        <option value="drafted">Drafted By</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="team">Team</label>
+                    <select id="team">
+                        <option value="any">Any Team</option>
+                        <option value="ARI">Arizona Cardinals</option>
+                        <option value="ATL">Atlanta Falcons</option>
+                        <option value="BAL">Baltimore Ravens</option>
+                        <option value="BUF">Buffalo Bills</option>
+                        <option value="CAR">Carolina Panthers</option>
+                        <option value="CHI">Chicago Bears</option>
+                        <option value="CIN">Cincinnati Bengals</option>
+                        <option value="CLE">Cleveland Browns</option>
+                        <option value="DAL">Dallas Cowboys</option>
+                        <option value="DEN">Denver Broncos</option>
+                        <option value="DET">Detroit Lions</option>
+                        <option value="GB">Green Bay Packers</option>
+                        <option value="HOU">Houston Texans</option>
+                        <option value="IND">Indianapolis Colts</option>
+                        <option value="JAX">Jacksonville Jaguars</option>
+                        <option value="KC">Kansas City Chiefs</option>
+                        <option value="LAC">Los Angeles Chargers</option>
+                        <option value="LAR">Los Angeles Rams</option>
+                        <option value="LV">Las Vegas Raiders</option>
+                        <option value="MIA">Miami Dolphins</option>
+                        <option value="MIN">Minnesota Vikings</option>
+                        <option value="NE">New England Patriots</option>
+                        <option value="NO">New Orleans Saints</option>
+                        <option value="NYG">New York Giants</option>
+                        <option value="NYJ">New York Jets</option>
+                        <option value="PHI">Philadelphia Eagles</option>
+                        <option value="PIT">Pittsburgh Steelers</option>
+                        <option value="SEA">Seattle Seahawks</option>
+                        <option value="SF">San Francisco 49ers</option>
+                        <option value="TB">Tampa Bay Buccaneers</option>
+                        <option value="TEN">Tennessee Titans</option>
+                        <option value="WAS">Washington Commanders</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="conference">Conference</label>
+                    <select id="conference">
+                        <option value="any">Any Conference</option>
+                        <option value="AFC">AFC</option>
+                        <option value="NFC">NFC</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="division">Division</label>
+                    <select id="division">
+                        <option value="any">Any Division</option>
+                        <option value="AFC East">AFC East</option>
+                        <option value="AFC North">AFC North</option>
+                        <option value="AFC South">AFC South</option>
+                        <option value="AFC West">AFC West</option>
+                        <option value="NFC East">NFC East</option>
+                        <option value="NFC North">NFC North</option>
+                        <option value="NFC South">NFC South</option>
+                        <option value="NFC West">NFC West</option>
+                    </select>
+                </div>
+            </div>
+            <p class="muted">
+                Conference and division use the player's current or most recent team.
+                The Team Filter Type setting controls how the Team restriction is applied.
+            </p>
+        </section>
+
+        <button type="submit">Search Players</button>
+    </form>
+
+    <div id="results" aria-live="polite"></div>
+    <p class="note">NFL career statistics • Exact-match search</p>
+</main>
+
+<script>
+    const form = document.getElementById("searchForm");
+    const results = document.getElementById("results");
+
+    const WORKER_URL = "https://nfl-stat-bridge.jloskibidirizzler.workers.dev";
+    let playerStats = null;
+    let playerLookup = new Map();
+    let lookupLoaded = false;
+
+    const TEAM_INFO = {
+        ARI: { conference: "NFC", division: "NFC West" },
+        ATL: { conference: "NFC", division: "NFC South" },
+        BAL: { conference: "AFC", division: "AFC North" },
+        BUF: { conference: "AFC", division: "AFC East" },
+        CAR: { conference: "NFC", division: "NFC South" },
+        CHI: { conference: "NFC", division: "NFC North" },
+        CIN: { conference: "AFC", division: "AFC North" },
+        CLE: { conference: "AFC", division: "AFC North" },
+        DAL: { conference: "NFC", division: "NFC East" },
+        DEN: { conference: "AFC", division: "AFC West" },
+        DET: { conference: "NFC", division: "NFC North" },
+        GB:  { conference: "NFC", division: "NFC North" },
+        HOU: { conference: "AFC", division: "AFC South" },
+        IND: { conference: "AFC", division: "AFC South" },
+        JAX: { conference: "AFC", division: "AFC South" },
+        KC:  { conference: "AFC", division: "AFC West" },
+        LAC: { conference: "AFC", division: "AFC West" },
+        LAR: { conference: "NFC", division: "NFC West" },
+        LV:  { conference: "AFC", division: "AFC West" },
+        MIA: { conference: "AFC", division: "AFC East" },
+        MIN: { conference: "NFC", division: "NFC North" },
+        NE:  { conference: "AFC", division: "AFC East" },
+        NO:  { conference: "NFC", division: "NFC South" },
+        NYG: { conference: "NFC", division: "NFC East" },
+        NYJ: { conference: "AFC", division: "AFC East" },
+        PHI: { conference: "NFC", division: "NFC East" },
+        PIT: { conference: "AFC", division: "AFC North" },
+        SEA: { conference: "NFC", division: "NFC West" },
+        SF:  { conference: "NFC", division: "NFC West" },
+        TB:  { conference: "NFC", division: "NFC South" },
+        TEN: { conference: "AFC", division: "AFC South" },
+        WAS: { conference: "NFC", division: "NFC East" }
+    };
+
+    function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+            const char = text[i];
+            const next = text[i + 1];
+
+            if (char === '"' && inQuotes && next === '"') {
+                field += '"';
+                i++;
+            } else if (char === '"') {
+                inQuotes = !inQuotes;
+            } else if (char === "," && !inQuotes) {
+                row.push(field);
+                field = "";
+            } else if ((char === "\n" || char === "\r") && !inQuotes) {
+                if (char === "\r" && next === "\n") i++;
+                row.push(field);
+                if (row.some(value => value !== "")) rows.push(row);
+                row = [];
+                field = "";
+            } else {
+                field += char;
+            }
+        }
+
+        if (field.length || row.length) {
+            row.push(field);
+            rows.push(row);
+        }
+
+        if (!rows.length) return [];
+        const headers = rows.shift().map(header =>
+            header.trim().replace(/^\uFEFF/, "")
+        );
+
+        return rows.map(values => {
+            const item = {};
+            headers.forEach((header, index) => {
+                item[header] = values[index] ?? "";
+            });
+            return item;
+        });
+    }
+
+    async function fetchSeason(year, type) {
+        const url = `${WORKER_URL}/?year=${year}&type=${type}`;
+        const response = await fetch(url);
+
+        // A missing postseason file can occur before that season is available.
+        if (response.status === 404) return [];
+        if (!response.ok) {
+            throw new Error(`Could not load ${type} statistics for ${year}.`);
+        }
+
+        const rows = parseCSV(await response.text());
+        return rows.map(row => ({
+            ...row,
+            season_type: type === "reg" ? "REG" : "POST"
+        }));
+    }
+
+    async function loadPlayerLookup() {
+        const response = await fetch(`${WORKER_URL}/?kind=players`);
+        if (!response.ok) throw new Error("Could not load player information.");
+
+        const players = parseCSV(await response.text());
+        playerLookup = new Map();
+
+        for (const player of players) {
+            const id = player.gsis_id || player.player_id;
+            if (!id) continue;
+
+            playerLookup.set(id, {
+                pfr_id: player.pfr_id || "",
+                name: player.display_name || player.player_name || "",
+                latest_team: normalizeTeam(player.latest_team || player.team || ""),
+                draft_team: normalizeTeam(player.draft_team || ""),
+                draft_round: player.draft_round || ""
+            });
+        }
+        lookupLoaded = playerLookup.size > 0;
+    }
+
+    function normalizeTeam(team) {
+        const value = String(team || "").trim().toUpperCase();
+        if (value === "JAC") return "JAX";
+        if (value === "OAK") return "LV";
+        if (value === "SD") return "LAC";
+        if (value === "STL") return "LAR";
+        if (value === "LA") return "LAR";
+        return value;
+    }
+
+    async function loadPlayerStats() {
+        if (playerStats) return playerStats;
+
+        results.style.display = "block";
+        results.innerHTML = "<p>Loading NFL player statistics… This may take a moment the first time.</p>";
+
+        const currentDate = new Date();
+        const latestSeason = currentDate.getMonth() >= 7
+            ? currentDate.getFullYear()
+            : currentDate.getFullYear() - 1;
+
+        const years = Array.from(
+            { length: latestSeason - 1999 + 1 },
+            (_, i) => 1999 + i
+        );
+
+        const seasonFiles = await Promise.all(years.map(async year => {
+            const [regular, playoffs] = await Promise.all([
+                fetchSeason(year, "reg"),
+                fetchSeason(year, "post")
+            ]);
+            return [...regular, ...playoffs];
+        }));
+
+        playerStats = seasonFiles.flat();
+
+        try {
+            await loadPlayerLookup();
+        } catch (error) {
+            console.warn("Player lookup unavailable:", error);
+            lookupLoaded = false;
+        }
+
+        if (!playerStats.length) {
+            throw new Error("No player statistics were loaded.");
+        }
+        return playerStats;
+    }
+
+    function getPFRLink(player) {
+        if (!player.pfr_id) return "";
+        const firstLetter = player.pfr_id.charAt(0).toUpperCase();
+        return `https://www.pro-football-reference.com/players/${firstLetter}/${player.pfr_id}.htm`;
+    }
+
+    function escapeHTML(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;",
+            '"': "&quot;", "'": "&#039;"
+        })[char]);
+    }
+
+    function numberOrZero(value) {
+        if (value === "" || value === null || value === undefined) return 0;
+        const number = Number(value);
+        return Number.isFinite(number) ? number : 0;
+    }
+
+    function getStatAmount(row, category) {
+        if (category === "scrimmage_yards") {
+            return numberOrZero(row.rushing_yards) +
+                   numberOrZero(row.receiving_yards);
+        }
+        return numberOrZero(row[category]);
+    }
+
+    function playerPassesRestrictions(player, restrictions) {
+        const metadata = playerLookup.get(player.id) || {};
+        const roundValue = String(metadata.draft_round || "").trim();
+        const hasDraftRound = roundValue !== "" &&
+            roundValue.toLowerCase() !== "na" &&
+            roundValue.toLowerCase() !== "null" &&
+            Number(roundValue) > 0;
+
+        if (restrictions.draftRound === "undrafted" && hasDraftRound) return false;
+        if (
+            restrictions.draftRound !== "any" &&
+            restrictions.draftRound !== "undrafted" &&
+            Number(roundValue) !== Number(restrictions.draftRound)
+        ) return false;
+
+        const latestTeam = normalizeTeam(metadata.latest_team || player.latestTeam || "");
+        const draftTeam = normalizeTeam(metadata.draft_team || "");
+        const playedTeams = player.playedTeams;
+
+        if (restrictions.team !== "any") {
+            if (restrictions.teamMode === "latest" &&
+                latestTeam !== restrictions.team) return false;
+            if (restrictions.teamMode === "drafted" &&
+                draftTeam !== restrictions.team) return false;
+            if (restrictions.teamMode === "played" &&
+                !playedTeams.has(restrictions.team)) return false;
+        }
+
+        if (restrictions.conference !== "any" || restrictions.division !== "any") {
+            const teamInfo = TEAM_INFO[latestTeam];
+            if (!teamInfo) return false;
+            if (
+                restrictions.conference !== "any" &&
+                teamInfo.conference !== restrictions.conference
+            ) return false;
+            if (
+                restrictions.division !== "any" &&
+                teamInfo.division !== restrictions.division
+            ) return false;
+        }
+
+        return true;
+    }
+
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const categorySelect = document.getElementById("category");
+        const category = categorySelect.value;
+        const statValue = Number(document.getElementById("statValue").value);
+        const seasonType = document.getElementById("seasonType").value;
+
+        const restrictions = {
+            draftRound: document.getElementById("draftRound").value,
+            teamMode: document.getElementById("teamMode").value,
+            team: document.getElementById("team").value,
+            conference: document.getElementById("conference").value,
+            division: document.getElementById("division").value
+        };
+
+        const categoryName =
+            categorySelect.options[categorySelect.selectedIndex].text;
+        const seasonName =
+            document.getElementById("seasonType")
+                .options[document.getElementById("seasonType").selectedIndex].text;
+
+        results.style.display = "block";
+        results.innerHTML = "<p>Searching player statistics…</p>";
+
+        try {
+            const data = await loadPlayerStats();
+            const totals = new Map();
+
+            for (const row of data) {
+                const type = String(row.season_type || "").toUpperCase();
+
+                if (seasonType === "regular" && type !== "REG") continue;
+                if (seasonType === "playoffs" && type !== "POST") continue;
+                if (seasonType === "combined" && type !== "REG" && type !== "POST") continue;
+
+                const playerId = row.player_id || row.gsis_id;
+                if (!playerId) continue;
+
+                const lookup = playerLookup.get(playerId) || {};
+                if (!totals.has(playerId)) {
+                    totals.set(playerId, {
+                        id: playerId,
+                        name: row.player_display_name || row.player_name ||
+                              lookup.name || "Unknown player",
+                        pfr_id: row.pfr_id || lookup.pfr_id || "",
+                        total: 0,
+                        playedTeams: new Set(),
+                        latestTeam: lookup.latest_team || ""
+                    });
+                }
+
+                const player = totals.get(playerId);
+                player.total += getStatAmount(row, category);
+
+                const rowTeam = normalizeTeam(
+                    row.recent_team || row.team || row.team_abbr || ""
+                );
+                if (rowTeam) player.playedTeams.add(rowTeam);
+
+                if (!player.pfr_id && lookup.pfr_id) player.pfr_id = lookup.pfr_id;
+            }
+
+            let matches = [...totals.values()]
+                .filter(player => player.total === statValue)
+                .filter(player => playerPassesRestrictions(player, restrictions))
+                .sort((a, b) => a.name.localeCompare(b.name));
+
+            let html = `
+                <h2>Search Results</h2>
+                <p><strong>Stat:</strong> ${escapeHTML(categoryName)}</p>
+                <p><strong>Exact Value:</strong> ${statValue.toLocaleString()}</p>
+                <p><strong>Season Type:</strong> ${escapeHTML(seasonName)}</p>
+                <p><strong>Restrictions:</strong> ${describeRestrictions(restrictions)}</p>
+            `;
+
+            if (!lookupLoaded && (
+                restrictions.draftRound !== "any" ||
+                restrictions.team !== "any" ||
+                restrictions.conference !== "any" ||
+                restrictions.division !== "any"
+            )) {
+                html += `
+                    <p>Player details could not be loaded, so draft/team restrictions
+                    cannot be applied accurately. Please try again later.</p>
+                `;
+            } else if (!matches.length) {
+                html += "<p>No exact matches found with those restrictions in the available nflverse data.</p>";
+            } else {
+                html += `<p><strong>${matches.length}</strong> matching player(s):</p><ul>`;
+                for (const player of matches) {
+                    const link = getPFRLink(player);
+                    const safeName = escapeHTML(player.name);
+                    html += "<li>";
+                    html += link
+                        ? `<a href="${link}" target="_blank" rel="noopener noreferrer" style="color:#f5a623">${safeName}</a>`
+                        : safeName;
+                    html += ` — ${player.total.toLocaleString()}</li>`;
+                }
+                html += "</ul>";
+            }
+
+            html += `
+                <p class="muted">
+                    Career totals combine the available seasons by permanent player ID,
+                    across teams. Scrimmage yards are rushing yards plus receiving yards.
+                    Conference and division restrictions use a player's current or most
+                    recent team. Players without listed draft information may appear as
+                    undrafted / no round listed.
+                </p>
+            `;
+            results.innerHTML = html;
+        } catch (error) {
+            console.error(error);
+            results.innerHTML = `
+                <h2>Couldn’t load the player database</h2>
+                <p>The browser couldn't download the NFL statistics. Check your internet
+                connection and try again.</p>
+                <p class="muted">If the problem continues, the data source may be temporarily unavailable.</p>
+            `;
+        }
+    });
+
+    function describeRestrictions(r) {
+        const parts = [];
+        if (r.draftRound !== "any") {
+            parts.push(r.draftRound === "undrafted" ? "Undrafted / no round listed" : `Round ${r.draftRound}`);
+        }
+        if (r.team !== "any") {
+            const modeText = {
+                latest: "current/most recent team",
+                played: "played for",
+                drafted: "drafted by"
+            }[r.teamMode];
+            parts.push(`${r.team} (${modeText})`);
+        }
+        if (r.conference !== "any") parts.push(`${r.conference} Conference`);
+        if (r.division !== "any") parts.push(`${r.division} Division`);
+        return parts.length ? escapeHTML(parts.join(", ")) : "None";
+    }
+</script>
+</body>
+</html>
